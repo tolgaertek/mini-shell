@@ -1,0 +1,83 @@
+=========================================================
+SİSTEM PROGRAMLAMA - MİNİ SHELL PROJESİ SUNUM SENARYOSU
+=========================================================
+
+[BAŞLANGIÇ - Derleme ve Çalıştırma]
+KOMUT: 
+make clean
+make
+./minishell
+
+AÇIKLAMA:
+Projeyi tamamen baştan derledik ve shell'i başlattık.
+
+
+[TEST 1 - Hata Yönetimi ve Çökmeme Kısıtı]
+KOMUT: 
+rastgele_bozuk_komut
+
+AÇIKLAMA:
+Kısıtlarda istenen hata yönetimini projeye entegre ettik.
+Yanlış komut girildiğinde execvp fonksiyonu başarısız oluyor 
+ve sadece o anki alt süreç exit(EXIT_FAILURE) ile sonlanıyor. 
+Ana shell'imiz perror() ile hata mesajını ekrana basıyor ancak 
+kesinlikle çökmüyor ve yeni komut beklemeye devam ediyor.
+
+
+[TEST 2 - Built-in Komutlar (cd işlemi) Kısıtı]
+KOMUT: 
+pwd
+cd ..
+pwd
+cd minishell_projesi
+
+AÇIKLAMA:
+Normal sistem komutları fork() ile ayrı bir process olarak çalışırken, 
+kısıtlarda istenen 'cd' ve 'exit' komutlarını built-in (dahili) 
+olarak tasarladık. 
+Örneğin cd komutu, doğrudan ana süreç içerisinde chdir() kullanılarak işletiliyor.
+
+
+[TEST 3 - IPC / Tek Seviyeli Pipe (|) Kısıtı]
+KOMUT: 
+ls -l | grep execute
+
+AÇIKLAMA:
+Süreçler arası iletişim (IPC) için isimsiz boru hattı (pipe) mekanizması kurduk. 
+Girdiyi '|' karakterinden ikiye bölerek iki farklı fork() oluşturduk. 
+dup2() ile birinci komutun çıktısını (stdout), ikinci komutun girdisine (stdin) bağladık.
+
+
+[TEST 4 - Arka Plan Süreci (&) ve Zombie Process Önleme]
+KOMUT: 
+sleep 4 &
+
+AÇIKLAMA:
+Arka plan kısıtı için komut sonundaki '&' işaretini ayrıştırdık. 
+Bu işaret gelince waitpid() ile parent'ı bekletmiyoruz. 
+Ancak süreç bittiğinde RAM'de zombi (zombie) process kalmaması için 
+sigchld_handler geliştirdik. SIGCHLD sinyali geldiğinde süreci güvenle temizliyoruz.
+
+
+[TEST 5 - Son 10 Komutu Tutan History Kısıtı ve Bellek]
+KOMUT: 
+history
+
+AÇIKLAMA:
+Komutları strtok() ile ayırırken aralara NULL terminatör (\0) eklendiği için girdi bozuluyor. 
+Bunu aşmak adına, parse etmeden önce strdup() ile kopyalayıp dinamik bellek ayırdık. 
+Geçmişi, dairesel bir dizi (circular array) mantığıyla tutuyoruz.
+
+
+[TEST 6 - Senkronizasyon (Thread ve Mutex) Kısıtı]
+KOMUT: 
+exit
+cat shell.log
+
+AÇIKLAMA:
+Thread ve senkronizasyon şartını Producer-Consumer modeli kurarak sağladık. 
+Ana shell komutları çalıştırıp işlem süresini hesaplıyor ve kuyruğa yazıyor (Üretici). 
+Arka plandaki Logger Thread ise pthread_cond_t ile uyandırılıp, 
+pthread_mutex_t kilidini alarak çakışma olmadan bu logları shell.log dosyasına kaydediyor.
+=========================================================
+

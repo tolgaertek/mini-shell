@@ -1,0 +1,6 @@
+# Derleme ciktilari
+*.o
+minishell
+
+# Calisma zamani log dosyasi
+shell.log
